@@ -144,10 +144,10 @@
   .history {
     border-top: 1px solid var(--line);
     padding-top: 8px;
-    max-height: 180px;
+    max-height: 200px;
     overflow-y: auto;
     display: flex;
-    flex-direction: column-reverse;
+    flex-direction: column;
     gap: 3px;
   }
   .h-row {
@@ -158,12 +158,25 @@
     font-variant-numeric: tabular-nums;
     padding: 1px 2px;
   }
+  .h-row .val { flex: 0 0 44px; text-align: right; }
   .h-row .val.pos { color: var(--plus); }
   .h-row .val.neg { color: var(--minus); }
+  .h-row .subtotal {
+    flex: 0 0 48px; text-align: right; color: var(--text); font-weight: 600;
+  }
   .h-row .undo {
     background: transparent; padding: 0 4px; color: var(--muted); font-size: .8rem;
   }
   .h-row .undo:hover { color: var(--text); }
+  .h-head {
+    display: flex; justify-content: space-between; font-size: .65rem;
+    letter-spacing: .5px; text-transform: uppercase; color: var(--muted);
+    padding: 0 2px 2px; border-bottom: 1px solid var(--line); margin-bottom: 2px;
+  }
+  .h-head .val, .h-head .subtotal { text-align: right; }
+  .h-head .val { flex: 0 0 44px; }
+  .h-head .subtotal { flex: 0 0 48px; }
+  .h-head .undo-sp { flex: 0 0 20px; }
   .h-empty { color: var(--line); font-size: .8rem; text-align: center; padding: 6px 0; }
 
   footer { text-align: center; color: var(--muted); font-size: .8rem; margin-top: 28px; }
@@ -320,7 +333,17 @@
       empty.textContent = "No rounds yet";
       hist.appendChild(empty);
     } else {
+      var hhead = document.createElement("div");
+      hhead.className = "h-head";
+      var hh1 = document.createElement("span"); hh1.textContent = "Round";
+      var hh2 = document.createElement("span"); hh2.className = "val"; hh2.textContent = "Pts";
+      var hh3 = document.createElement("span"); hh3.className = "subtotal"; hh3.textContent = "Total";
+      var hh4 = document.createElement("span"); hh4.className = "undo-sp";
+      hhead.appendChild(hh1); hhead.appendChild(hh2); hhead.appendChild(hh3); hhead.appendChild(hh4);
+      hist.appendChild(hhead);
+      var running = 0;
       col.history.forEach(function (v, hi) {
+        running += v;
         var row = document.createElement("div");
         row.className = "h-row";
         var label = document.createElement("span");
@@ -328,6 +351,9 @@
         var val = document.createElement("span");
         val.className = "val " + (v >= 0 ? "pos" : "neg");
         val.textContent = (v >= 0 ? "+" : "−") + Math.abs(v);
+        var sub = document.createElement("span");
+        sub.className = "subtotal";
+        sub.textContent = running;
         var undo = document.createElement("button");
         undo.className = "undo";
         undo.textContent = "↶";
@@ -338,6 +364,7 @@
         });
         row.appendChild(label);
         row.appendChild(val);
+        row.appendChild(sub);
         row.appendChild(undo);
         hist.appendChild(row);
       });
