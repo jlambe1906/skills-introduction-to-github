@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>500 Scorecard</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel-alt: #263449;
+    --line: #334155;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --plus: #22c55e;
+    --minus: #ef4444;
+    --win: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px 16px 60px;
+  }
+  header {
+    max-width: 900px;
+    margin: 0 auto 20px;
+    text-align: center;
+  }
+  h1 {
+    margin: 0 0 4px;
+    font-size: 1.9rem;
+    letter-spacing: 0.5px;
+  }
+  h1 .suit { color: var(--accent); }
+  .sub { color: var(--muted); font-size: 0.9rem; margin: 0; }
+
+  .toolbar {
+    max-width: 900px;
+    margin: 0 auto 16px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  button {
+    font: inherit;
+    cursor: pointer;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 14px;
+    color: var(--text);
+    background: var(--panel-alt);
+    transition: filter .15s, transform .05s;
+  }
+  button:hover { filter: brightness(1.15); }
+  button:active { transform: translateY(1px); }
+  .btn-accent { background: var(--accent); color: #062430; font-weight: 600; }
+  .btn-ghost { background: transparent; border: 1px solid var(--line); color: var(--muted); }
+
+  .board-wrap { max-width: 100%; overflow-x: auto; }
+  .board {
+    max-width: 900px;
+    margin: 0 auto;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    min-width: min-content;
+  }
+  .col {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 14px;
+    width: 180px;
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .col.winner { border-color: var(--win); box-shadow: 0 0 0 2px rgba(251,191,36,.35); }
+  .col-head { display: flex; align-items: center; gap: 6px; }
+  .name {
+    flex: 1;
+    background: transparent;
+    border: none;
+    border-bottom: 1px dashed var(--line);
+    color: var(--text);
+    font-size: 1rem;
+    font-weight: 600;
+    padding: 4px 2px;
+    width: 100%;
+  }
+  .name:focus { outline: none; border-bottom-color: var(--accent); }
+  .remove {
+    background: transparent;
+    color: var(--muted);
+    padding: 2px 7px;
+    border-radius: 6px;
+    line-height: 1;
+    font-size: 1.1rem;
+  }
+  .remove:hover { color: var(--minus); background: rgba(239,68,68,.12); }
+
+  .total {
+    text-align: center;
+    font-size: 2.2rem;
+    font-weight: 700;
+    padding: 6px 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .col.winner .total { color: var(--win); }
+  .badge {
+    text-align: center;
+    font-size: .7rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--win);
+    height: 14px;
+  }
+
+  .entry { display: flex; gap: 6px; }
+  .entry input {
+    flex: 1;
+    width: 100%;
+    background: var(--panel-alt);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 1rem;
+    padding: 8px;
+    text-align: center;
+  }
+  .entry input:focus { outline: none; border-color: var(--accent); }
+  .ops { display: flex; gap: 6px; }
+  .ops button { flex: 1; font-size: 1.2rem; font-weight: 700; padding: 8px 0; }
+  .op-plus { background: rgba(34,197,94,.15); color: var(--plus); }
+  .op-minus { background: rgba(239,68,68,.15); color: var(--minus); }
+
+  .history {
+    border-top: 1px solid var(--line);
+    padding-top: 8px;
+    max-height: 180px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 3px;
+  }
+  .h-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: .85rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    padding: 1px 2px;
+  }
+  .h-row .val.pos { color: var(--plus); }
+  .h-row .val.neg { color: var(--minus); }
+  .h-row .undo {
+    background: transparent; padding: 0 4px; color: var(--muted); font-size: .8rem;
+  }
+  .h-row .undo:hover { color: var(--text); }
+  .h-empty { color: var(--line); font-size: .8rem; text-align: center; padding: 6px 0; }
+
+  footer { text-align: center; color: var(--muted); font-size: .8rem; margin-top: 28px; }
+  .target-wrap { display: inline-flex; align-items: center; gap: 6px; }
+  .target-wrap input {
+    width: 70px; background: var(--panel-alt); border: 1px solid var(--line);
+    border-radius: 6px; color: var(--text); padding: 5px; text-align: center;
+  }
+</style>
+</head>
+<body>
+  <header>
+    <h1><span class="suit">&spades;</span> 500 Scorecard <span class="suit">&hearts;</span></h1>
+    <p class="sub">Add or subtract points each round. First to the target wins.</p>
+  </header>
+
+  <div class="toolbar">
+    <button class="btn-accent" id="addCol">+ Add player</button>
+    <span class="target-wrap">
+      <label for="target" style="color:var(--muted);font-size:.85rem;">Win at</label>
+      <input type="number" id="target" value="500" step="10">
+    </span>
+    <button class="btn-ghost" id="reset">Reset scores</button>
+  </div>
+
+  <div class="board-wrap">
+    <div class="board" id="board"></div>
+  </div>
+
+  <footer>Scores save automatically in this browser.</footer>
+
+<script>
+(function () {
+  "use strict";
+  var STORE = "score500";
+  var board = document.getElementById("board");
+  var targetInput = document.getElementById("target");
+
+  var state = load() || {
+    target: 500,
+    columns: [
+      { name: "Player 1", history: [] },
+      { name: "Player 2", history: [] },
+      { name: "Player 3", history: [] }
+    ]
+  };
+  targetInput.value = state.target;
+
+  function load() {
+    try { return JSON.parse(localStorage.getItem(STORE)); }
+    catch (e) { return null; }
+  }
+  function save() {
+    try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function total(col) {
+    return col.history.reduce(function (s, v) { return s + v; }, 0);
+  }
+
+  function leaderReached() {
+    var t = Number(state.target) || 0;
+    if (!t) return -1;
+    var best = -1, bestScore = -Infinity;
+    state.columns.forEach(function (c, i) {
+      var s = total(c);
+      if (s >= t && s > bestScore) { bestScore = s; best = i; }
+    });
+    return best;
+  }
+
+  function render() {
+    board.innerHTML = "";
+    var winner = leaderReached();
+    state.columns.forEach(function (col, i) {
+      board.appendChild(buildCol(col, i, i === winner));
+    });
+    save();
+  }
+
+  function buildCol(col, index, isWinner) {
+    var el = document.createElement("div");
+    el.className = "col" + (isWinner ? " winner" : "");
+
+    // head
+    var head = document.createElement("div");
+    head.className = "col-head";
+    var name = document.createElement("input");
+    name.className = "name";
+    name.value = col.name;
+    name.setAttribute("aria-label", "Player name");
+    name.addEventListener("input", function () { col.name = name.value; save(); });
+    var rm = document.createElement("button");
+    rm.className = "remove";
+    rm.textContent = "×";
+    rm.title = "Remove player";
+    rm.addEventListener("click", function () {
+      if (state.columns.length <= 1) return;
+      state.columns.splice(index, 1);
+      render();
+    });
+    head.appendChild(name);
+    head.appendChild(rm);
+
+    // badge + total
+    var badge = document.createElement("div");
+    badge.className = "badge";
+    badge.textContent = isWinner ? "Winner" : "";
+    var tot = document.createElement("div");
+    tot.className = "total";
+    tot.textContent = total(col);
+
+    // entry
+    var entry = document.createElement("div");
+    entry.className = "entry";
+    var input = document.createElement("input");
+    input.type = "number";
+    input.placeholder = "Points";
+    input.setAttribute("aria-label", "Points to add or subtract");
+    entry.appendChild(input);
+
+    var ops = document.createElement("div");
+    ops.className = "ops";
+    var plus = document.createElement("button");
+    plus.className = "op-plus";
+    plus.textContent = "+";
+    plus.title = "Add points";
+    var minus = document.createElement("button");
+    minus.className = "op-minus";
+    minus.textContent = "−";
+    minus.title = "Subtract points";
+    ops.appendChild(minus);
+    ops.appendChild(plus);
+
+    function apply(sign) {
+      var v = parseInt(input.value, 10);
+      if (isNaN(v) || v === 0) { input.focus(); return; }
+      col.history.push(sign * Math.abs(v));
+      input.value = "";
+      render();
+    }
+    plus.addEventListener("click", function () { apply(1); });
+    minus.addEventListener("click", function () { apply(-1); });
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") apply(e.shiftKey ? -1 : 1);
+    });
+
+    // history
+    var hist = document.createElement("div");
+    hist.className = "history";
+    if (!col.history.length) {
+      var empty = document.createElement("div");
+      empty.className = "h-empty";
+      empty.textContent = "No rounds yet";
+      hist.appendChild(empty);
+    } else {
+      col.history.forEach(function (v, hi) {
+        var row = document.createElement("div");
+        row.className = "h-row";
+        var label = document.createElement("span");
+        label.textContent = "R" + (hi + 1);
+        var val = document.createElement("span");
+        val.className = "val " + (v >= 0 ? "pos" : "neg");
+        val.textContent = (v >= 0 ? "+" : "−") + Math.abs(v);
+        var undo = document.createElement("button");
+        undo.className = "undo";
+        undo.textContent = "↶";
+        undo.title = "Undo this round";
+        undo.addEventListener("click", function () {
+          col.history.splice(hi, 1);
+          render();
+        });
+        row.appendChild(label);
+        row.appendChild(val);
+        row.appendChild(undo);
+        hist.appendChild(row);
+      });
+    }
+
+    el.appendChild(head);
+    el.appendChild(badge);
+    el.appendChild(tot);
+    el.appendChild(entry);
+    el.appendChild(ops);
+    el.appendChild(hist);
+    return el;
+  }
+
+  document.getElementById("addCol").addEventListener("click", function () {
+    state.columns.push({ name: "Player " + (state.columns.length + 1), history: [] });
+    render();
+  });
+
+  document.getElementById("reset").addEventListener("click", function () {
+    if (!confirm("Clear all scores? Player names stay.")) return;
+    state.columns.forEach(function (c) { c.history = []; });
+    render();
+  });
+
+  targetInput.addEventListener("input", function () {
+    state.target = parseInt(targetInput.value, 10) || 0;
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
