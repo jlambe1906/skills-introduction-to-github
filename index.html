@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>500 Scorecard</title>
+<style>
+  :root {
+    --ground: #f3ecdb;
+    --surface: #fffdf6;
+    --surface-alt: #f7f0df;
+    --ink: #2a2620;
+    --muted: #8a7c64;
+    --line: #ddcca9;
+    --rule: #e7dcc2;
+    --felt: #1f7a54;
+    --felt-soft: #e2efe7;
+    --red: #b23a2e;
+    --gold: #b8892b;
+    --plus: #1f7a54;
+    --minus: #b23a2e;
+    --shadow: rgba(60,48,20,.16);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #11271d;
+      --surface: #1b3628;
+      --surface-alt: #234331;
+      --ink: #edf3ec;
+      --muted: #9db3a4;
+      --line: #2f5641;
+      --rule: #274736;
+      --felt: #45b183;
+      --felt-soft: #1d3b2b;
+      --red: #ec8175;
+      --gold: #e3ba62;
+      --plus: #57c093;
+      --minus: #ec8175;
+      --shadow: rgba(0,0,0,.35);
+    }
+  }
+  :root[data-theme="light"] {
+    --ground: #f3ecdb; --surface: #fffdf6; --surface-alt: #f7f0df; --ink: #2a2620;
+    --muted: #8a7c64; --line: #ddcca9; --rule: #e7dcc2; --felt: #1f7a54;
+    --felt-soft: #e2efe7; --red: #b23a2e; --gold: #b8892b; --plus: #1f7a54;
+    --minus: #b23a2e; --shadow: rgba(60,48,20,.16);
+  }
+  :root[data-theme="dark"] {
+    --ground: #11271d; --surface: #1b3628; --surface-alt: #234331; --ink: #edf3ec;
+    --muted: #9db3a4; --line: #2f5641; --rule: #274736; --felt: #45b183;
+    --felt-soft: #1d3b2b; --red: #ec8175; --gold: #e3ba62; --plus: #57c093;
+    --minus: #ec8175; --shadow: rgba(0,0,0,.35);
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background:
+      radial-gradient(1200px 500px at 50% -8%, color-mix(in srgb, var(--felt) 12%, transparent), transparent 70%),
+      var(--ground);
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 28px 16px 64px;
+  }
+
+  header { max-width: 960px; margin: 0 auto 6px; text-align: center; }
+  .masthead {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(2rem, 6vw, 2.9rem);
+    font-weight: 700;
+    letter-spacing: .5px;
+    margin: 0;
+    text-wrap: balance;
+  }
+  .masthead .num { color: var(--felt); font-style: italic; }
+  .suit-r { color: var(--red); }
+  .suit-b { color: var(--ink); }
+  .sub {
+    color: var(--muted); margin: 4px 0 0;
+    font-size: .9rem; letter-spacing: .3px;
+  }
+
+  .toolbar {
+    max-width: 960px; margin: 20px auto 18px;
+    display: flex; gap: 10px; flex-wrap: wrap;
+    align-items: center; justify-content: center;
+  }
+  button {
+    font: inherit; cursor: pointer; border: none;
+    border-radius: 9px; padding: 10px 15px;
+    color: var(--ink); background: var(--surface);
+    border: 1px solid var(--line);
+    box-shadow: 0 1px 2px var(--shadow);
+    transition: filter .15s, transform .04s, background .15s;
+  }
+  button:hover { filter: brightness(1.04); }
+  button:active { transform: translateY(1px); }
+  button:focus-visible { outline: 2px solid var(--felt); outline-offset: 2px; }
+  .btn-primary {
+    background: var(--felt); color: #fff; border-color: transparent; font-weight: 600;
+  }
+  @media (prefers-color-scheme: dark) { .btn-primary { color: #08160f; } }
+  :root[data-theme="dark"] .btn-primary { color: #08160f; }
+  .btn-ghost { background: transparent; color: var(--muted); }
+  .target-wrap { display: inline-flex; align-items: center; gap: 7px;
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 9px; padding: 5px 10px 5px 12px; box-shadow: 0 1px 2px var(--shadow); }
+  .target-wrap label { color: var(--muted); font-size: .85rem; }
+  .target-wrap input {
+    width: 66px; background: var(--surface-alt); border: 1px solid var(--line);
+    border-radius: 6px; color: var(--ink); padding: 5px; text-align: center;
+    font: inherit; font-variant-numeric: tabular-nums;
+  }
+  .target-wrap input:focus { outline: none; border-color: var(--felt); }
+
+  .board-wrap { max-width: 100%; overflow-x: auto; padding-bottom: 6px; }
+  .board {
+    max-width: 960px; margin: 0 auto;
+    display: flex; gap: 14px; align-items: flex-start; min-width: min-content;
+  }
+
+  .col {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 14px 14px 12px;
+    width: 190px; flex: 0 0 auto;
+    display: flex; flex-direction: column; gap: 11px;
+    box-shadow: 0 6px 18px -12px var(--shadow);
+    position: relative;
+  }
+  .col.winner {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 1px var(--gold), 0 10px 26px -14px var(--shadow);
+  }
+
+  .col-head { display: flex; align-items: center; gap: 6px; }
+  .name {
+    flex: 1; min-width: 0; background: transparent; border: none;
+    border-bottom: 1px solid var(--rule); color: var(--ink);
+    font-family: Georgia, serif; font-size: 1.02rem; font-weight: 700;
+    padding: 3px 2px; width: 100%;
+  }
+  .name:focus { outline: none; border-bottom-color: var(--felt); }
+  .remove {
+    background: transparent; border: none; box-shadow: none;
+    color: var(--muted); padding: 2px 6px; border-radius: 6px;
+    line-height: 1; font-size: 1.15rem;
+  }
+  .remove:hover { color: var(--minus); background: color-mix(in srgb, var(--minus) 12%, transparent); }
+  .remove:disabled { opacity: .3; cursor: not-allowed; }
+
+  .badge {
+    text-align: center; font-size: .66rem; letter-spacing: 1.5px;
+    text-transform: uppercase; color: var(--gold); font-weight: 700; height: 13px;
+  }
+  .total {
+    text-align: center; font-size: 2.4rem; font-weight: 700;
+    line-height: 1; padding: 2px 0 4px;
+    font-variant-numeric: tabular-nums; letter-spacing: -1px;
+  }
+  .col.winner .total { color: var(--gold); }
+
+  .entry { display: flex; gap: 7px; }
+  .entry input {
+    flex: 1; width: 100%; background: var(--surface-alt);
+    border: 1px solid var(--line); border-radius: 8px; color: var(--ink);
+    font: inherit; font-size: 1rem; padding: 9px; text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .entry input::placeholder { color: var(--muted); opacity: .8; }
+  .entry input:focus { outline: none; border-color: var(--felt); }
+  .ops { display: flex; gap: 7px; }
+  .ops button { flex: 1; font-size: 1.25rem; font-weight: 700; padding: 8px 0; }
+  .op-plus { background: color-mix(in srgb, var(--plus) 14%, var(--surface)); color: var(--plus); border-color: color-mix(in srgb, var(--plus) 30%, var(--line)); }
+  .op-minus { background: color-mix(in srgb, var(--minus) 14%, var(--surface)); color: var(--minus); border-color: color-mix(in srgb, var(--minus) 30%, var(--line)); }
+
+  .ledger {
+    border-top: 1px dashed var(--rule); padding-top: 9px;
+    max-height: 210px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 0;
+  }
+  .l-head, .l-row {
+    display: grid; grid-template-columns: 1fr 46px 50px 22px;
+    align-items: center; gap: 4px; padding: 3px 2px;
+    font-variant-numeric: tabular-nums;
+  }
+  .l-head {
+    font-size: .62rem; letter-spacing: .6px; text-transform: uppercase;
+    color: var(--muted); border-bottom: 1px solid var(--rule); padding-bottom: 5px;
+  }
+  .l-head .r, .l-row .pts, .l-row .sub { text-align: right; }
+  .l-row { font-size: .86rem; border-bottom: 1px solid var(--rule); }
+  .l-row:last-child { border-bottom: none; }
+  .l-row .rd { color: var(--muted); }
+  .l-row .pts.pos { color: var(--plus); }
+  .l-row .pts.neg { color: var(--minus); }
+  .l-row .sub { font-weight: 700; }
+  .l-row .undo {
+    background: transparent; border: none; box-shadow: none;
+    color: var(--muted); font-size: .85rem; padding: 0; justify-self: end;
+  }
+  .l-row .undo:hover { color: var(--ink); }
+  .l-empty { color: var(--muted); opacity: .7; font-size: .82rem; text-align: center; padding: 10px 0 4px; }
+
+  footer { text-align: center; color: var(--muted); font-size: .8rem; margin-top: 30px; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+  <header>
+    <h1 class="masthead"><span class="suit-b">&spades;</span> <span class="num">500</span> Scorecard <span class="suit-r">&hearts;</span></h1>
+    <p class="sub">Tally each hand — add for tricks made, subtract for a set bid. First past the target wins.</p>
+  </header>
+
+  <div class="toolbar">
+    <button class="btn-primary" id="addCol">+ Add player</button>
+    <span class="target-wrap">
+      <label for="target">Win&nbsp;at</label>
+      <input type="number" id="target" value="500" step="10" inputmode="numeric">
+    </span>
+    <button class="btn-ghost" id="reset">Reset scores</button>
+  </div>
+
+  <div class="board-wrap">
+    <div class="board" id="board"></div>
+  </div>
+
+  <footer>Scores save automatically in this browser.</footer>
+
+<script>
+(function () {
+  "use strict";
+  var STORE = "score500";
+  var board = document.getElementById("board");
+  var targetInput = document.getElementById("target");
+
+  function load() {
+    try { return JSON.parse(localStorage.getItem(STORE)); }
+    catch (e) { return null; }
+  }
+  function save() {
+    try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {}
+  }
+
+  var state = load() || {
+    target: 500,
+    columns: [
+      { name: "Player 1", history: [] },
+      { name: "Player 2", history: [] },
+      { name: "Player 3", history: [] }
+    ]
+  };
+  if (!state.columns || !state.columns.length) {
+    state.columns = [{ name: "Player 1", history: [] }];
+  }
+  targetInput.value = state.target;
+
+  function total(col) {
+    return col.history.reduce(function (s, v) { return s + v; }, 0);
+  }
+
+  function leaderReached() {
+    var t = Number(state.target) || 0;
+    if (!t) return -1;
+    var best = -1, bestScore = -Infinity;
+    state.columns.forEach(function (c, i) {
+      var s = total(c);
+      if (s >= t && s > bestScore) { bestScore = s; best = i; }
+    });
+    return best;
+  }
+
+  function render() {
+    board.innerHTML = "";
+    var winner = leaderReached();
+    state.columns.forEach(function (col, i) {
+      board.appendChild(buildCol(col, i, i === winner));
+    });
+    save();
+  }
+
+  function buildCol(col, index, isWinner) {
+    var el = document.createElement("div");
+    el.className = "col" + (isWinner ? " winner" : "");
+
+    var head = document.createElement("div");
+    head.className = "col-head";
+    var name = document.createElement("input");
+    name.className = "name";
+    name.value = col.name;
+    name.setAttribute("aria-label", "Player name");
+    name.addEventListener("input", function () { col.name = name.value; save(); });
+    var rm = document.createElement("button");
+    rm.className = "remove";
+    rm.innerHTML = "&times;";
+    rm.title = "Remove player";
+    rm.setAttribute("aria-label", "Remove player");
+    rm.disabled = state.columns.length <= 1;
+    rm.addEventListener("click", function () {
+      if (state.columns.length <= 1) return;
+      state.columns.splice(index, 1);
+      render();
+    });
+    head.appendChild(name);
+    head.appendChild(rm);
+
+    var badge = document.createElement("div");
+    badge.className = "badge";
+    badge.textContent = isWinner ? "★ Winner" : "";
+
+    var tot = document.createElement("div");
+    tot.className = "total";
+    tot.textContent = total(col);
+
+    var entry = document.createElement("div");
+    entry.className = "entry";
+    var input = document.createElement("input");
+    input.type = "number";
+    input.inputMode = "numeric";
+    input.placeholder = "Points";
+    input.setAttribute("aria-label", "Points to add or subtract for " + col.name);
+    entry.appendChild(input);
+
+    var ops = document.createElement("div");
+    ops.className = "ops";
+    var minus = document.createElement("button");
+    minus.className = "op-minus";
+    minus.innerHTML = "&minus;";
+    minus.title = "Subtract points";
+    minus.setAttribute("aria-label", "Subtract points");
+    var plus = document.createElement("button");
+    plus.className = "op-plus";
+    plus.textContent = "+";
+    plus.title = "Add points";
+    plus.setAttribute("aria-label", "Add points");
+    ops.appendChild(minus);
+    ops.appendChild(plus);
+
+    function apply(sign) {
+      var v = parseInt(input.value, 10);
+      if (isNaN(v) || v === 0) { input.focus(); return; }
+      col.history.push(sign * Math.abs(v));
+      input.value = "";
+      render();
+    }
+    plus.addEventListener("click", function () { apply(1); });
+    minus.addEventListener("click", function () { apply(-1); });
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") apply(e.shiftKey ? -1 : 1);
+    });
+
+    var ledger = document.createElement("div");
+    ledger.className = "ledger";
+    if (!col.history.length) {
+      var empty = document.createElement("div");
+      empty.className = "l-empty";
+      empty.textContent = "No hands yet";
+      ledger.appendChild(empty);
+    } else {
+      var lh = document.createElement("div");
+      lh.className = "l-head";
+      lh.innerHTML = '<span>Hand</span><span class="r">Pts</span><span class="r">Total</span><span></span>';
+      ledger.appendChild(lh);
+      var running = 0;
+      col.history.forEach(function (v, hi) {
+        running += v;
+        var row = document.createElement("div");
+        row.className = "l-row";
+        var rd = document.createElement("span"); rd.className = "rd"; rd.textContent = hi + 1;
+        var pts = document.createElement("span");
+        pts.className = "pts " + (v >= 0 ? "pos" : "neg");
+        pts.textContent = (v >= 0 ? "+" : "−") + Math.abs(v);
+        var sub = document.createElement("span"); sub.className = "sub"; sub.textContent = running;
+        var undo = document.createElement("button");
+        undo.className = "undo";
+        undo.innerHTML = "&#8635;";
+        undo.title = "Undo hand " + (hi + 1);
+        undo.setAttribute("aria-label", "Undo hand " + (hi + 1));
+        undo.addEventListener("click", function () {
+          col.history.splice(hi, 1);
+          render();
+        });
+        row.appendChild(rd); row.appendChild(pts); row.appendChild(sub); row.appendChild(undo);
+        ledger.appendChild(row);
+      });
+    }
+
+    el.appendChild(head);
+    el.appendChild(badge);
+    el.appendChild(tot);
+    el.appendChild(entry);
+    el.appendChild(ops);
+    el.appendChild(ledger);
+    return el;
+  }
+
+  document.getElementById("addCol").addEventListener("click", function () {
+    state.columns.push({ name: "Player " + (state.columns.length + 1), history: [] });
+    render();
+  });
+
+  document.getElementById("reset").addEventListener("click", function () {
+    if (!confirm("Clear all scores? Player names stay.")) return;
+    state.columns.forEach(function (c) { c.history = []; });
+    render();
+  });
+
+  targetInput.addEventListener("input", function () {
+    state.target = parseInt(targetInput.value, 10) || 0;
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
